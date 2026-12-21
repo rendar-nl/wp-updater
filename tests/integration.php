@@ -25,6 +25,7 @@ function check_fixture( $condition, $message ) {
     }
 }
 
+$supportsNative = version_compare( $wp_version, '5.8', '>=' );
 $slug = 'rendar-updater-fixture';
 $file = "$slug/$slug.php";
 $uri  = "https://updates.invalid/$slug";
@@ -63,7 +64,7 @@ try {
                 file_put_contents( $args['filename'], 'invalid' );
             }
         } else {
-            return new WP_Error( 'offline' );
+            $response['response']['code'] = 503;
         }
         return $response;
     }, 10, 3 );
@@ -78,13 +79,17 @@ try {
     wp_clean_plugins_cache();
     wp_update_plugins();
     $state = get_site_transient( 'update_plugins' );
-    check_fixture( 1 === $native && 1 === $requests && $uri === ( $state->response[ $file ]->id ?? null ), 'Native check failed' );
-    echo "Native update found, one metadata request.\n";
+    check_fixture( '2.0.0' === ( $state->response[ $file ]->new_version ?? null ), 'Missing update on first check' );
+    if ( $supportsNative ) {
+        check_fixture( $uri === $state->response[ $file ]->id, 'Wrong native Update URI' );
+    }
+    check_fixture( (int) $supportsNative === $native && 1 === $requests, 'Unexpected hook or request count' );
+    echo "WordPress $wp_version found the update with one metadata request.\n";
     wp_clean_plugins_cache();
     wp_update_plugins();
     $info = plugins_api( 'plugin_information', [ 'slug' => $slug ] );
     check_fixture( 'Fixture changelog' === ( $info->sections['changelog'] ?? null ), 'Missing changelog' );
-    check_fixture( 2 === $native && 1 === $requests, 'Repeat check bypassed cache' );
+    check_fixture( ( $supportsNative ? 2 : 0 ) === $native && 1 === $requests, 'Repeat check bypassed cache' );
     $outage = true;
     delete_site_transient( 'update_plugins' );
     wp_update_plugins();
@@ -107,9 +112,9 @@ try {
     wp_clean_plugins_cache();
     wp_update_plugins();
     $state = get_site_transient( 'update_plugins' );
-    check_fixture( isset( $state->no_update[ $file ] ) && ! isset( $state->response[ $file ] ), 'Upgrade still offered' );
+    check_fixture( ( ! $supportsNative || isset( $state->no_update[ $file ] ) ) && ! isset( $state->response[ $file ] ), 'Upgrade still offered' );
     check_fixture( 1 === $requests, 'Extra metadata requests' );
-    echo "Plugin_Upgrader installed 2.0.0, confirmed no_update.\n";
+    echo "Plugin_Upgrader installed 2.0.0, no further update offered.\n";
 } finally {
     @unlink( $zipPath );
     @unlink( WP_PLUGIN_DIR . "/$file" );
