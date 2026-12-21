@@ -130,7 +130,7 @@ class NativeUpdater {
     }
 
     public function filterUpdateTransient( $t ) {
-        if ( ! is_object( $t ) || ! isset( $t->checked[ $this->pluginBasename ] ) ) {
+        if ( $this->host || ! is_object( $t ) || ! isset( $t->checked[ $this->pluginBasename ] ) ) {
             return $t;
         }
         $u = $this->payload();
