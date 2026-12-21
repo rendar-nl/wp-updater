@@ -283,3 +283,9 @@ class NativeUpdater {
         return $j;
     }
 }
+
+// Bind the legacy name to this copy before another Composer loader can
+// resolve it to a different vendor directory (including 1.1.0).
+if ( ! class_exists( Updater::class, false ) ) {
+    require_once __DIR__ . '/Updater.php';
+}
