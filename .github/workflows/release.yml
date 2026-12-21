@@ -15,7 +15,7 @@ jobs:
         with: { fetch-depth: 0 }
 
       - name: Lint updater source
-        run: php -l src/Updater.php
+        run: php -l src/Updater.php && php -l src/NativeUpdater.php
 
       # Create v1.0.0 if repo has no tags yet
       - name: Bootstrap initial tag if none

@@ -15,7 +15,7 @@ jobs:
         with: { fetch-depth: 0 }
 
       - name: Lint updater source
-        run: php -l src/Updater.php
+        run: php -l src/Updater.php && php -l src/NativeUpdater.php
 
       # Ensure baseline tag exists on main so prerelease naming has an anchor
       - name: Bootstrap initial tag if none (on main)

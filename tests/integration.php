@@ -98,6 +98,8 @@ try {
     echo "Update found during WordPress.org 503.\n";
     $outage = false;
     $upgrader = new Plugin_Upgrader( new Automatic_Upgrader_Skin() );
+    $prior = apply_filters( 'upgrader_pre_download', __FILE__, "$uri/package.zip", $upgrader, [ 'plugin' => $file ] );
+    check_fixture( is_wp_error( $prior ) && 'rendar_updater_hash' === $prior->get_error_code(), 'Existing download bypassed hash' );
     $corrupt = true;
     $result = $upgrader->download_package( "$uri/package.zip", false, [ "plugin" => $file ] );
     check_fixture( is_wp_error( $result ) && 'rendar_updater_hash' === $result->get_error_code(), 'Expected hash rejection' );
