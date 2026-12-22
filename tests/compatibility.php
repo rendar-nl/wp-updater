@@ -61,6 +61,16 @@ try {
     $state = (object) [ 'checked' => array_fill_keys( array_map( 'basename', $created ), '1.0' ) ];
     $state = apply_filters( 'pre_set_site_transient_update_plugins', $state );
     verify_update( [ 'fixture-legacy.php', 'fixture-oldwp.php' ] === array_keys( $state->response ), 'Legacy fallback' );
+    // Recovery can reuse a transient that still contains the previous offer.
+    $file = 'fixture-oldwp.php';
+    $state->checked[ $file ] = '2.0';
+    $state = apply_filters( 'pre_set_site_transient_update_plugins', $state );
+    verify_update( ! isset( $state->response[ $file ] ), 'Stale fallback update after upgrade' );
+    verify_update( isset( $state->response['fixture-legacy.php'] ), 'Unrelated offer removed' );
+    $foreign = (object) [ 'id' => 'other-provider', 'new_version' => '3.0' ];
+    $state->response[ $file ] = $foreign;
+    $state = apply_filters( 'pre_set_site_transient_update_plugins', $state );
+    verify_update( $foreign === $state->response[ $file ], 'Foreign offer removed' );
     verify_update( 4 === count( $requests ), 'Duplicate requests' );
     echo "Compatibility checks passed.\n";
 } finally {

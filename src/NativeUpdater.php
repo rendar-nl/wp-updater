@@ -139,6 +139,9 @@ class NativeUpdater {
         if ( $u && version_compare( $u->version, $installed, '>' ) ) {
             $u->new_version = $u->version;
             $t->response[ $this->pluginBasename ] = $u;
+        } elseif ( $u && ( $t->response[ $this->pluginBasename ]->id ?? null ) === $this->slug ) {
+            // A recovered transient may still offer a version that is already installed.
+            unset( $t->response[ $this->pluginBasename ] );
         }
         return $t;
     }
